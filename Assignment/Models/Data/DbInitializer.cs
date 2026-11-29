@@ -1,5 +1,6 @@
 ﻿using Assignment.Models.Data;
 using Assignment.Models.Entities;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 
@@ -10,6 +11,30 @@ namespace EnglishCenter.Models.Data
         public static void Initialize(EnglishCenterDbContext context)
         {
             context.Database.EnsureCreated();
+
+            // EnsureCreated does not update an existing database when the model changes.
+            // Add the course type for existing installations and infer legacy course types once.
+            context.Database.ExecuteSqlRaw(@"
+IF COL_LENGTH('dbo.Course', 'CourseType') IS NULL
+BEGIN
+    ALTER TABLE dbo.Course ADD CourseType nvarchar(20) NOT NULL
+        CONSTRAINT DF_Course_CourseType DEFAULT 'IELTS';
+    EXEC(N'UPDATE dbo.Course
+             SET CourseType = CASE
+                 WHEN CourseName LIKE ''%IELTS%'' THEN ''IELTS''
+                 WHEN CourseName LIKE ''%TOEIC%'' THEN ''TOEIC''
+                 ELSE ''IELTS''
+             END');
+END");
+
+            // Normalize any legacy course types to the two supported score systems.
+            context.Database.ExecuteSqlRaw(@"
+EXEC(N'UPDATE dbo.Course
+         SET CourseType = CASE
+             WHEN CourseName LIKE ''%TOEIC%'' THEN ''TOEIC''
+             ELSE ''IELTS''
+         END
+       WHERE CourseType NOT IN (''IELTS'', ''TOEIC'')');");
 
             if (context.Roles.Any())
             {
@@ -108,7 +133,8 @@ namespace EnglishCenter.Models.Data
                 new Course
                 {
                     CourseName = "Tiếng Anh Giao Tiếp Phản Xạ Cơ Bản",
-                    ThumbnailUrl = "/uploads/courses/course-comm.jpg",
+                    CourseType = "IELTS",
+                    ThumbnailUrl = "/img/banner-default.png",
                     BaseTuitionFee = 3500000,
                     TotalSessions = 24,
                     DescriptionHtml = "<h4>Mục tiêu khóa học:</h4><ul><li>Lấy lại nền tảng phát âm chuẩn IPA.</li><li>Tự tin giao tiếp các chủ đề thường nhật.</li></ul>",
@@ -117,7 +143,8 @@ namespace EnglishCenter.Models.Data
                 new Course
                 {
                     CourseName = "Luyện Thi IELTS Intensive 6.5+",
-                    ThumbnailUrl = "/uploads/courses/course-ielts.jpg",
+                    CourseType = "IELTS",
+                    ThumbnailUrl = "/img/banner-default.png",
                     BaseTuitionFee = 6800000,
                     TotalSessions = 36,
                     DescriptionHtml = "<h4>Mục tiêu khóa học:</h4><ul><li>Nâng band điểm toàn diện 4 kỹ năng.</li><li>Cung cấp chiến thuật làm bài Listening & Reading đạt tối thiểu 7.0.</li></ul>",

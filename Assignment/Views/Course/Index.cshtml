@@ -73,6 +73,7 @@
                         <tr>
                             <th style="width: 70px;">@L["Ảnh"]</th>
                             <th>@L["Tên khóa học"]</th>
+                            <th>@L["Loại"]</th>
                             <th>@L["Học phí gốc"]</th>
                             <th>@L["Số buổi"]</th>
                             <th>@L["Trạng thái"]</th>
@@ -83,6 +84,7 @@
                         <tr>
                             <th>@L["Ảnh"]</th>
                             <th>@L["Tên khóa học"]</th>
+                            <th>@L["Loại"]</th>
                             <th>@L["Học phí gốc"]</th>
                             <th>@L["Số buổi"]</th>
                             <th>@L["Trạng thái"]</th>
@@ -96,10 +98,11 @@
                             {
                                 <tr>
                                     <td class="text-center align-middle">
-                                        <img src="@(string.IsNullOrEmpty(item.ThumbnailUrl) ? "/img/banner-default.png" : item.ThumbnailUrl)"
+                                        <img src="@(string.IsNullOrEmpty(item.ThumbnailUrl) ? "/img/banner-default.png" : item.ThumbnailUrl)" onerror="this.onerror=null;this.src='/img/banner-default.png';"
                                              class="img-thumbnail" style="width: 70px; height: 45px; object-fit: cover;" alt="@L["Ảnh bìa"]" />
                                     </td>
                                     <td class="align-middle"><strong>@item.CourseName</strong></td>
+                                    <td class="align-middle">@item.CourseType</td>
                                     <td class="align-middle">@item.BaseTuitionFee.ToString("N0") @L["đ"]</td>
                                     <td class="align-middle">@L["{0} buổi", item.TotalSessions]</td>
                                     <td class="align-middle">
@@ -129,7 +132,7 @@
                         else
                         {
                             <tr>
-                                <td colspan="6" class="text-center text-muted py-3">@L["Không có dữ liệu phù hợp."]</td>
+                                <td colspan="7" class="text-center text-muted py-3">@L["Không có dữ liệu phù hợp."]</td>
                             </tr>
                         }
                     </tbody>

@@ -10,6 +10,7 @@ namespace Assignment.Models
         public string? ClassName { get; set; }
         public string? ClassCode { get; set; }
         public string? CourseName { get; set; }
+        public string CourseType { get; set; } = "General";
 
         [Required(ErrorMessage = "Vui lòng chọn hoặc nhập kỳ kiểm tra")]
         [Display(Name = "Kỳ kiểm tra")]
@@ -25,19 +26,15 @@ namespace Assignment.Models
         public string StudentCode { get; set; } = string.Empty;
         public string FullName { get; set; } = string.Empty;
 
-        [Range(0, 990, ErrorMessage = "Điểm không hợp lệ (0 - 990)")]
         [Display(Name = "Điểm Nghe (Listening)")]
         public double? ListeningScore { get; set; }
 
-        [Range(0, 990, ErrorMessage = "Điểm không hợp lệ (0 - 990)")]
         [Display(Name = "Điểm Đọc (Reading)")]
         public double? ReadingScore { get; set; }
 
-        [Range(0, 990, ErrorMessage = "Điểm không hợp lệ (0 - 990)")]
         [Display(Name = "Điểm Viết (Writing)")]
         public double? WritingScore { get; set; }
 
-        [Range(0, 990, ErrorMessage = "Điểm không hợp lệ (0 - 990)")]
         [Display(Name = "Điểm Nói (Speaking)")]
         public double? SpeakingScore { get; set; }
 

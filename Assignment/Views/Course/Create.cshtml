@@ -24,51 +24,57 @@
                 @Html.AntiForgeryToken()
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
 
-                <div class="form-group">
-                    <label asp-for="CourseName" class="font-weight-bold">@L["Tên khóa học"] <span class="text-danger">*</span></label>
-                    <input asp-for="CourseName" class="form-control" placeholder="@L["VD: {0}", "IELTS Intensive 6.5+"]" autofocus />
-                    <span asp-validation-for="CourseName" class="text-danger small"></span>
-                </div>
-
-                <div class="row">
-                    <div class="col-md-6 form-group">
-                        <label asp-for="BaseTuitionFee" class="font-weight-bold">@L["Học phí chuẩn (VNĐ)"] <span class="text-danger">*</span></label>
-                        <input asp-for="BaseTuitionFee" type="number" class="form-control" placeholder="@L["VD: {0}", "6500000"]" />
-                        <span asp-validation-for="BaseTuitionFee" class="text-danger small"></span>
+                <div class="form-row">
+                    <div class="col-lg-5">
+                        <div class="form-row">
+                        <div class="form-group col-md-6">
+                            <label asp-for="CourseName" class="font-weight-bold">@L["Tên khóa học"] <span class="text-danger">*</span></label>
+                            <input asp-for="CourseName" class="form-control" autofocus />
+                            <span asp-validation-for="CourseName" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="CourseType" class="font-weight-bold">@L["Loại khóa học"] <span class="text-danger">*</span></label>
+                            <select asp-for="CourseType" class="form-control">
+                                <option value="IELTS">IELTS</option>
+                                <option value="TOEIC">TOEIC</option>
+                            </select>
+                            <span asp-validation-for="CourseType" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="BaseTuitionFee" class="font-weight-bold">@L["Học phí chuẩn (VNĐ)"] <span class="text-danger">*</span></label>
+                            <input asp-for="BaseTuitionFee" type="number" class="form-control" />
+                            <span asp-validation-for="BaseTuitionFee" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="TotalSessions" class="font-weight-bold">@L["Tổng số buổi"] <span class="text-danger">*</span></label>
+                            <input asp-for="TotalSessions" type="number" class="form-control" />
+                            <span asp-validation-for="TotalSessions" class="text-danger small"></span>
+                        </div>
+                        </div>
+                        <div class="form-group custom-control custom-checkbox small ml-1">
+                            <input asp-for="IsActive" class="custom-control-input" id="customCheckActive" checked />
+                            <label class="custom-control-label font-weight-bold text-gray-900" for="customCheckActive">@L["Đang tuyển sinh"]</label>
+                        </div>
                     </div>
 
-                    <div class="col-md-6 form-group">
-                        <label asp-for="TotalSessions" class="font-weight-bold">@L["Tổng số buổi"] <span class="text-danger">*</span></label>
-                        <input asp-for="TotalSessions" type="number" class="form-control" placeholder="@L["VD: {0}", "36"]" />
-                        <span asp-validation-for="TotalSessions" class="text-danger small"></span>
+                    <div class="col-lg-7">
+                        <div class="form-group">
+                            <label asp-for="ThumbnailFile" class="font-weight-bold">@L["Ảnh bìa khóa học"]</label>
+                            <input asp-for="ThumbnailFile" type="file" class="form-control-file border p-2 rounded w-100" accept="image/*" onchange="previewImage(this);" />
+                            <span asp-validation-for="ThumbnailFile" class="text-danger small"></span>
+                            <small class="form-text text-muted">@L["Chọn ảnh bìa để hiển thị cho khóa học."]</small>
+                        </div>
+                        <div class="text-center border rounded bg-light p-3">
+                            <img id="imgPreview" src="https://placehold.co/480x270?text=Course+Image"
+                                 class="img-fluid rounded" style="max-height: 360px; object-fit: cover; display: none;" alt="@L["Xem trước"]" />
+                        </div>
                     </div>
                 </div>
 
-                <!-- Input tải file ảnh -->
-                <div class="form-group">
-                    <label asp-for="ThumbnailFile" class="font-weight-bold">@L["Ảnh bìa khóa học"]</label>
-                    <input asp-for="ThumbnailFile" type="file" class="form-control-file border p-1 rounded" accept="image/*" onchange="previewImage(this);" />
-                    <span asp-validation-for="ThumbnailFile" class="text-danger small"></span>
-                    
-                    <div class="mt-2 text-center">
-                        <img id="imgPreview" src="https://placehold.co/300x160?text=Chua+Chon+Anh" 
-                             class="img-thumbnail" style="max-height: 180px; display: none;" alt="@L["Xem trước"]" />
-                    </div>
-                </div>
-
-                <div class="form-group">
+                <div class="form-group mt-2">
                     <label asp-for="DescriptionHtml" class="font-weight-bold">@L["Giáo trình chi tiết / Mô tả"]</label>
                     <textarea asp-for="DescriptionHtml" id="editor" class="form-control" rows="4" placeholder="@L["Nhập tóm tắt giáo trình..."]"></textarea>
                     <span asp-validation-for="DescriptionHtml" class="text-danger small"></span>
-                </div>
-
-                <div class="form-group">
-                    <div class="custom-control custom-checkbox small">
-                        <input asp-for="IsActive" class="custom-control-input" id="customCheckActive" checked />
-                        <label class="custom-control-label font-weight-bold text-gray-900" for="customCheckActive">
-                            @L["Đang tuyển sinh"]
-                        </label>
-                    </div>
                 </div>
 
                 <hr />
