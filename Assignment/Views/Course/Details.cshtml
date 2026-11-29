@@ -32,6 +32,7 @@
                 <div class="card-body text-center">
                     <div class="mb-3">
                         <img src="@(string.IsNullOrEmpty(Model.ThumbnailUrl) ? "/img/banner-default.png" : Model.ThumbnailUrl)"
+                             onerror="this.onerror=null;this.src='/img/banner-default.png';"
                              class="img-fluid rounded shadow-sm" 
                              style="max-height: 230px; width: 100%; object-fit: cover;" 
                              alt="@Model.CourseName" />
@@ -91,6 +92,10 @@
                                 <tr>
                                     <th class="bg-light">@L["Tên khóa học"]</th>
                                     <td class="text-primary font-weight-bold" style="font-size: 1.1rem;">@Model.CourseName</td>
+                                </tr>
+                                <tr>
+                                    <th class="bg-light">@L["Loại khóa học"]</th>
+                                    <td>@(Model.CourseType == "IELTS" ? "IELTS" : Model.CourseType == "TOEIC" ? "TOEIC" : L["Tiếng Anh tổng quát"].Value)</td>
                                 </tr>
                                 <tr>
                                     <th class="bg-light">@L["Học phí niêm yết"]</th>

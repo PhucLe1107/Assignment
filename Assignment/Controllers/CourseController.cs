@@ -76,6 +76,7 @@ namespace Assignment.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Course course)
         {
+            ValidateCourseType(course.CourseType);
             if (ModelState.IsValid)
             {
                 string? uploadedImageUrl = null;
@@ -90,7 +91,7 @@ namespace Assignment.Controllers
                     }
                     else
                     {
-                        course.ThumbnailUrl = "/img/default-course.jpg";
+                        course.ThumbnailUrl = "/img/banner-default.png";
                     }
 
                     _context.Courses.Add(course);
@@ -125,6 +126,8 @@ namespace Assignment.Controllers
         {
             if (id != course.CourseId) return NotFound();
 
+            ValidateCourseType(course.CourseType);
+
             ModelState.Remove(nameof(course.ThumbnailUrl));
             ModelState.Remove(nameof(course.ThumbnailFile));
 
@@ -147,7 +150,7 @@ namespace Assignment.Controllers
                     {
                         course.ThumbnailUrl = !string.IsNullOrEmpty(existingCourse.ThumbnailUrl)
                             ? existingCourse.ThumbnailUrl
-                            : "/img/default-course.jpg";
+                            : "/img/banner-default.png";
                     }
 
                     _context.Courses.Update(course);
@@ -219,6 +222,12 @@ namespace Assignment.Controllers
         private bool CourseExists(int id)
         {
             return _context.Courses.Any(e => e.CourseId == id);
+        }
+
+        private void ValidateCourseType(string? courseType)
+        {
+            if (courseType is not ("IELTS" or "TOEIC"))
+                ModelState.AddModelError(nameof(Course.CourseType), "Loại khóa học không hợp lệ.");
         }
 
         private async Task TryDeleteImageAsync(string? imageUrl)

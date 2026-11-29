@@ -69,7 +69,7 @@
                     @L["Bảng điểm"]: <span class="text-dark">@Model.ClassName (@Model.ClassCode)</span>
                     @if (!string.IsNullOrEmpty(Model.CourseName))
                     {
-                        <span class="badge badge-info ml-1">@Model.CourseName</span>
+                        <span class="badge badge-info ml-1">@Model.CourseName (@Model.CourseType)</span>
                     }
                     - @L["Kỳ"]: <span class="badge badge-warning text-dark font-weight-bold">@L[DisplayLabels.ExamType(Model.ExamType)]</span>
                 </h6>
@@ -83,6 +83,7 @@
                         <input type="hidden" asp-for="ClassName" />
                         <input type="hidden" asp-for="ClassCode" />
                         <input type="hidden" asp-for="CourseName" />
+                        <input type="hidden" asp-for="CourseType" />
                         <input type="hidden" asp-for="ExamType" />
 
                         <div class="table-responsive">
@@ -116,19 +117,19 @@
                                                 @Model.Students[i].FullName
                                             </td>
                                             <td>
-                                                <input asp-for="@Model.Students[i].ListeningScore" type="number" step="any" min="0" max="990" 
+                                                <input asp-for="@Model.Students[i].ListeningScore" type="number" step="@(Model.CourseType == "IELTS" ? "0.5" : "1")" min="0" max="@(Model.CourseType == "IELTS" ? "9" : Model.CourseType == "TOEIC" ? "495" : "990")" 
                                                        class="form-control form-control-sm text-center score-input" placeholder="-" />
                                             </td>
                                             <td>
-                                                <input asp-for="@Model.Students[i].ReadingScore" type="number" step="any" min="0" max="990" 
+                                                <input asp-for="@Model.Students[i].ReadingScore" type="number" step="@(Model.CourseType == "IELTS" ? "0.5" : "1")" min="0" max="@(Model.CourseType == "IELTS" ? "9" : Model.CourseType == "TOEIC" ? "495" : "990")" 
                                                        class="form-control form-control-sm text-center score-input" placeholder="-" />
                                             </td>
                                             <td>
-                                                <input asp-for="@Model.Students[i].WritingScore" type="number" step="any" min="0" max="990" 
+                                                <input asp-for="@Model.Students[i].WritingScore" type="number" step="@(Model.CourseType == "IELTS" ? "0.5" : "1")" min="0" max="@(Model.CourseType == "IELTS" ? "9" : Model.CourseType == "TOEIC" ? "200" : "990")" 
                                                        class="form-control form-control-sm text-center score-input" placeholder="-" />
                                             </td>
                                             <td>
-                                                <input asp-for="@Model.Students[i].SpeakingScore" type="number" step="any" min="0" max="990" 
+                                                <input asp-for="@Model.Students[i].SpeakingScore" type="number" step="@(Model.CourseType == "IELTS" ? "0.5" : "1")" min="0" max="@(Model.CourseType == "IELTS" ? "9" : Model.CourseType == "TOEIC" ? "200" : "990")" 
                                                        class="form-control form-control-sm text-center score-input" placeholder="-" />
                                             </td>
                                             <td class="text-center align-middle font-weight-bold text-primary overall-score">
@@ -177,17 +178,23 @@
             });
 
             if (scores.length > 0) {
-                var courseText = '@Model.CourseName'.toUpperCase();
-                var examText = '@Model.ExamType'.toUpperCase();
-
-                if (courseText.indexOf('TOEIC') !== -1 || examText.indexOf('TOEIC') !== -1) {
-                    // TOEIC: Cộng điểm
-                    var total = scores.reduce((a, b) => a + b, 0);
+                var courseType = '@Model.CourseType';
+                if (courseType === 'TOEIC') {
+                    var total = 0;
+                    row.find('.score-input').slice(0, 2).each(function () {
+                        var val = parseFloat($(this).val());
+                        if (!isNaN(val)) total += val;
+                    });
                     row.find('.overall-score').text(total);
                 } else {
-                    // IELTS / Thang 10: Trung bình cộng
-                    var avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
-                    row.find('.overall-score').text(avg);
+                    var avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+                    if (courseType === 'IELTS') {
+                        var floor = Math.floor(avg), remainder = avg - floor;
+                        avg = remainder < 0.25 ? floor : remainder < 0.75 ? floor + 0.5 : floor + 1;
+                        row.find('.overall-score').text(avg.toFixed(1));
+                    } else {
+                        row.find('.overall-score').text(avg.toFixed(1));
+                    }
                 }
             } else {
                 row.find('.overall-score').text('-');

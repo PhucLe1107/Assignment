@@ -99,6 +99,7 @@ namespace Assignment.Controllers
                     model.ClassName = targetClass.ClassName;
                     model.ClassCode = targetClass.ClassCode;
                     model.CourseName = targetClass.Course?.CourseName ?? "";
+                    model.CourseType = targetClass.Course?.CourseType ?? "General";
 
                     var activeEnrollments = targetClass.Enrollments
                         .Where(e => e.LearningStatus == "DangHoc")
@@ -154,19 +155,30 @@ namespace Assignment.Controllers
                 ModelState.AddModelError("ClassId", _localizer["Vui lòng chọn lớp học!"]);
             }
 
-            if (ModelState.IsValid)
-            {
-                var currentClass = await _context.Classes
-                    .Include(c => c.Course)
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.ClassId == model.ClassId);
+            var currentClass = await _context.Classes
+                .Include(c => c.Course)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.ClassId == model.ClassId);
 
-                string courseName = currentClass?.Course?.CourseName ?? "";
+            if (currentClass == null)
+            {
+                ModelState.AddModelError(nameof(model.ClassId), "Lớp học không tồn tại.");
+            }
+            else
+            {
+                model.CourseType = currentClass.Course?.CourseType ?? "General";
+                for (var i = 0; i < model.Students.Count; i++)
+                    ValidateStudentScores(model.Students[i], model.CourseType, i);
+            }
+
+            if (ModelState.IsValid && currentClass != null)
+            {
+                string courseType = currentClass.Course?.CourseType ?? "General";
 
                 foreach (var item in model.Students)
                 {
                     // Tính Overall theo từng hệ chứng chỉ
-                    double? overall = CalculateOverall(courseName, model.ExamType, item.ListeningScore, item.ReadingScore, item.WritingScore, item.SpeakingScore);
+                    double? overall = CalculateOverall(courseType, item.ListeningScore, item.ReadingScore, item.WritingScore, item.SpeakingScore);
                     string safeFeedback = item.TeacherFeedback ?? "";
 
                     bool hasData = item.ListeningScore.HasValue || item.ReadingScore.HasValue ||
@@ -248,10 +260,34 @@ namespace Assignment.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        private double? CalculateOverall(string courseName, string examType, double? l, double? r, double? w, double? s)
+        private void ValidateStudentScores(GradeStudentItem student, string courseType, int index)
         {
-            bool isIelts = courseName.Contains("IELTS", StringComparison.OrdinalIgnoreCase) || examType.Contains("IELTS", StringComparison.OrdinalIgnoreCase);
-            bool isToeic = courseName.Contains("TOEIC", StringComparison.OrdinalIgnoreCase) || examType.Contains("TOEIC", StringComparison.OrdinalIgnoreCase);
+            Validate("ListeningScore", student.ListeningScore, courseType == "IELTS" ? 9 :  (courseType == "TOEIC" ? 495 : 990), courseType == "IELTS" ? 0.5 : 1);
+            Validate("ReadingScore", student.ReadingScore, courseType == "IELTS" ? 9 : (courseType == "TOEIC" ? 495 : 990), courseType == "IELTS" ? 0.5 : 1);
+            Validate("WritingScore", student.WritingScore, courseType == "IELTS" ? 9 : (courseType == "TOEIC" ? 200 : 990), courseType == "IELTS" ? 0.5 : 1);
+            Validate("SpeakingScore", student.SpeakingScore, courseType == "IELTS" ? 9 : (courseType == "TOEIC" ? 200 : 990), courseType == "IELTS" ? 0.5 : 1);
+
+            void Validate(string field, double? score, double max, double step)
+            {
+                if (!score.HasValue) return;
+                if (score < 0 || score > max || Math.Abs(score.Value / step - Math.Round(score.Value / step)) > 0.000001)
+                {
+                    var message = courseType switch
+                    {
+                        "IELTS" => "Điểm IELTS phải từ 0 đến 9, theo nấc 0,5.",
+                        "TOEIC" when field is "ListeningScore" or "ReadingScore" => "Điểm TOEIC Listening/Reading phải là số nguyên từ 0 đến 495.",
+                        "TOEIC" => "Điểm TOEIC Speaking/Writing phải là số nguyên từ 0 đến 200.",
+                        _ => "Điểm phải là số nguyên từ 0 đến 990."
+                    };
+                    ModelState.AddModelError($"Students[{index}].{field}", message);
+                }
+            }
+        }
+
+        private double? CalculateOverall(string courseType, double? l, double? r, double? w, double? s)
+        {
+            bool isIelts = courseType == "IELTS";
+            bool isToeic = courseType == "TOEIC";
 
             // Tính TOEIC
             if (isToeic)

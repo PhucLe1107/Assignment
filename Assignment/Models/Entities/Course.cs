@@ -15,6 +15,11 @@ namespace Assignment.Models.Entities
         [Display(Name = "Tên khóa học")]
         public string CourseName { get; set; } = string.Empty;
 
+        [Required(ErrorMessage = "Vui lòng chọn loại khóa học")]
+        [StringLength(20)]
+        [Display(Name = "Loại khóa học")]
+        public string CourseType { get; set; } = "IELTS";
+
         [StringLength(255)]
         [Display(Name = "Ảnh bìa khóa học")]
         public string? ThumbnailUrl { get; set; }
