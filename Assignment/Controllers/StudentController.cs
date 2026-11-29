@@ -139,7 +139,8 @@ namespace Assignment.Controllers
                         var newUser = new User
                         {
                             Username = usernameToCreate,
-                            Password = string.IsNullOrWhiteSpace(accountPassword) ? "123456" : accountPassword,
+                            Password = BCrypt.Net.BCrypt.HashPassword(
+                                string.IsNullOrWhiteSpace(accountPassword) ? "123456" : accountPassword),
                             IsActive = true,
                             RoleId = 3
                         };
@@ -156,7 +157,7 @@ namespace Assignment.Controllers
                     await transaction.CommitAsync();
 
                     TempData["SuccessMessage"] = createAccount
-                        ? _localizer["Thêm học viên thành công! Tài khoản: {0} (MK: 123456)", usernameToCreate].Value
+                        ? _localizer["Thêm học viên thành công! Tài khoản: {0}", usernameToCreate].Value
                         : _localizer["Thêm mới học viên thành công!"].Value;
                     return RedirectToAction(nameof(Index));
                 }
