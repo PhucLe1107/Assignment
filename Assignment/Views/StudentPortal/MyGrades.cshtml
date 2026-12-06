@@ -72,7 +72,31 @@
                                             <td class="text-center">@(g.ReadingScore?.ToString() ?? "-")</td>
                                             <td class="text-center">@(g.WritingScore?.ToString() ?? "-")</td>
                                             <td class="text-center">@(g.SpeakingScore?.ToString() ?? "-")</td>
-                                            <td class="text-center font-weight-bold text-primary">@(g.OverallScore?.ToString() ?? "-")</td>
+                                            <td class="text-center font-weight-bold text-primary">
+                                                @if (item.Class?.Course?.CourseType == "TOEIC")
+                                                {
+                                                    var sw = (g.WritingScore.HasValue && g.SpeakingScore.HasValue) ? g.WritingScore.Value + g.SpeakingScore.Value : (double?)null;
+                                                    if (g.OverallScore.HasValue || sw.HasValue)
+                                                    {
+                                                        if (g.OverallScore.HasValue)
+                                                        {
+                                                            <div><span class="badge badge-primary">L&amp;R: @g.OverallScore</span></div>
+                                                        }
+                                                        if (sw.HasValue)
+                                                        {
+                                                            <div class="mt-1"><span class="badge badge-info">S&amp;W: @sw</span></div>
+                                                        }
+                                                    }
+                                                    else
+                                                    {
+                                                        @("-")
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    @(g.OverallScore?.ToString() ?? "-")
+                                                }
+                                            </td>
                                             <td>@g.TeacherFeedback</td>
                                         </tr>
                                     }

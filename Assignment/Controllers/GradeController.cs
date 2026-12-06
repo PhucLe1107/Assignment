@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -238,6 +238,7 @@ namespace Assignment.Controllers
                     .ThenInclude(e => e.Student)
                 .Include(g => g.Enrollment!)
                     .ThenInclude(e => e.Class)
+                        .ThenInclude(c => c.Course)
                 .FirstOrDefaultAsync(m => m.GradeId == id);
 
             if (grade == null) return NotFound();
@@ -262,10 +263,33 @@ namespace Assignment.Controllers
 
         private void ValidateStudentScores(GradeStudentItem student, string courseType, int index)
         {
-            Validate("ListeningScore", student.ListeningScore, courseType == "IELTS" ? 9 :  (courseType == "TOEIC" ? 495 : 990), courseType == "IELTS" ? 0.5 : 1);
+            Validate("ListeningScore", student.ListeningScore, courseType == "IELTS" ? 9 : (courseType == "TOEIC" ? 495 : 990), courseType == "IELTS" ? 0.5 : 1);
             Validate("ReadingScore", student.ReadingScore, courseType == "IELTS" ? 9 : (courseType == "TOEIC" ? 495 : 990), courseType == "IELTS" ? 0.5 : 1);
             Validate("WritingScore", student.WritingScore, courseType == "IELTS" ? 9 : (courseType == "TOEIC" ? 200 : 990), courseType == "IELTS" ? 0.5 : 1);
             Validate("SpeakingScore", student.SpeakingScore, courseType == "IELTS" ? 9 : (courseType == "TOEIC" ? 200 : 990), courseType == "IELTS" ? 0.5 : 1);
+
+            if (courseType == "TOEIC")
+            {
+                bool hasL = student.ListeningScore.HasValue;
+                bool hasR = student.ReadingScore.HasValue;
+                bool hasW = student.WritingScore.HasValue;
+                bool hasS = student.SpeakingScore.HasValue;
+
+                if (hasW || hasS)
+                {
+                    const string toeic4SkillsMsg = "TOEIC 4 kỹ năng yêu cầu nhập đủ cả 4 điểm Nghe, Đọc, Viết, Nói.";
+                    if (!hasL) ModelState.AddModelError($"Students[{index}].ListeningScore", toeic4SkillsMsg);
+                    if (!hasR) ModelState.AddModelError($"Students[{index}].ReadingScore", toeic4SkillsMsg);
+                    if (!hasW) ModelState.AddModelError($"Students[{index}].WritingScore", toeic4SkillsMsg);
+                    if (!hasS) ModelState.AddModelError($"Students[{index}].SpeakingScore", toeic4SkillsMsg);
+                }
+                else if (hasL != hasR)
+                {
+                    const string toeic2SkillsMsg = "TOEIC 2 kỹ năng yêu cầu nhập đủ cả điểm Nghe và Đọc.";
+                    if (!hasL) ModelState.AddModelError($"Students[{index}].ListeningScore", toeic2SkillsMsg);
+                    if (!hasR) ModelState.AddModelError($"Students[{index}].ReadingScore", toeic2SkillsMsg);
+                }
+            }
 
             void Validate(string field, double? score, double max, double step)
             {
@@ -289,11 +313,10 @@ namespace Assignment.Controllers
             bool isIelts = courseType == "IELTS";
             bool isToeic = courseType == "TOEIC";
 
-            // Tính TOEIC
+            // Tính TOEIC (L&R tổng 0-990)
             if (isToeic)
             {
-                double total = (l ?? 0) + (r ?? 0);
-                return (l.HasValue || r.HasValue) ? total : null;
+                return (l.HasValue && r.HasValue) ? l.Value + r.Value : null;
             }
 
             // Tính IELTS hoặc điểm trung bình khác
