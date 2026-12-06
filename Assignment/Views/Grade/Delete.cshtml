@@ -1,4 +1,4 @@
-﻿@*
+@*
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 @model Assignment.Models.Entities.Grade
@@ -45,7 +45,31 @@
                 </div>
                 <div class="row">
                     <div class="col-sm-4 font-weight-bold">@L["Điểm tổng kết"]:</div>
-                    <div class="col-sm-8 font-weight-bold text-danger">@(Model.OverallScore?.ToString() ?? "-")</div>
+                    <div class="col-sm-8 font-weight-bold text-danger">
+                        @if (Model.Enrollment?.Class?.Course?.CourseType == "TOEIC")
+                        {
+                            var sw = (Model.WritingScore.HasValue && Model.SpeakingScore.HasValue) ? Model.WritingScore.Value + Model.SpeakingScore.Value : (double?)null;
+                            if (Model.OverallScore.HasValue || sw.HasValue)
+                            {
+                                if (Model.OverallScore.HasValue)
+                                {
+                                    <span class="badge badge-primary mr-1">L&amp;R: @Model.OverallScore</span>
+                                }
+                                if (sw.HasValue)
+                                {
+                                    <span class="badge badge-info">S&amp;W: @sw</span>
+                                }
+                            }
+                            else
+                            {
+                                @("-")
+                            }
+                        }
+                        else
+                        {
+                            @(Model.OverallScore?.ToString() ?? "-")
+                        }
+                    </div>
                 </div>
             </div>
 

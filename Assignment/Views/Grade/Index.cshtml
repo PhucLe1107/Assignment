@@ -1,4 +1,4 @@
-﻿@*
+@*
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 @model Assignment.Models.Common.PagedList<Assignment.Models.Entities.Grade>
@@ -128,7 +128,29 @@
                                     <td class="align-middle text-center">@(item.WritingScore?.ToString() ?? "-")</td>
                                     <td class="align-middle text-center">@(item.SpeakingScore?.ToString() ?? "-")</td>
                                     <td class="align-middle text-center font-weight-bold text-primary">
-                                        @(item.OverallScore?.ToString() ?? "-")
+                                        @if (item.Enrollment?.Class?.Course?.CourseType == "TOEIC")
+                                        {
+                                            var sw = (item.WritingScore.HasValue && item.SpeakingScore.HasValue) ? item.WritingScore.Value + item.SpeakingScore.Value : (double?)null;
+                                            if (item.OverallScore.HasValue || sw.HasValue)
+                                            {
+                                                if (item.OverallScore.HasValue)
+                                                {
+                                                    <div><span class="badge badge-primary">L&amp;R: @item.OverallScore</span></div>
+                                                }
+                                                if (sw.HasValue)
+                                                {
+                                                    <div class="mt-1"><span class="badge badge-info">S&amp;W: @sw</span></div>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                @("-")
+                                            }
+                                        }
+                                        else
+                                        {
+                                            @(item.OverallScore?.ToString() ?? "-")
+                                        }
                                     </td>
                                     <td class="align-middle small text-muted">@(string.IsNullOrEmpty(item.TeacherFeedback) ? "-" : item.TeacherFeedback)</td>
                                     <td class="align-middle text-center">

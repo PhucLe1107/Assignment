@@ -1,4 +1,4 @@
-﻿@*
+@*
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 @model Assignment.Models.UserCreateViewModel
@@ -48,7 +48,7 @@
 
                 <div class="form-group">
                     <label asp-for="Username" class="font-weight-bold">@L["Tên đăng nhập"] <span class="text-danger">*</span></label>
-                    <input asp-for="Username" id="usernameInput" class="form-control" placeholder="@L["VD: giaovu_lananh hoặc HV2026-001"]" autofocus />
+                    <input asp-for="Username" id="usernameInput" class="form-control" autofocus />
                     <span asp-validation-for="Username" class="text-danger small"></span>
                 </div>
 
