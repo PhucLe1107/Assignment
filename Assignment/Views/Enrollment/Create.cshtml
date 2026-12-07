@@ -1,7 +1,4 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@model Assignment.Models.Entities.Enrollment
+@model Assignment.Models.BulkEnrollmentViewModel
 
 @{
     ViewData["Title"] = L["Đăng ký Lớp học"];
@@ -17,23 +14,18 @@
     </div>
 
     <div class="card shadow mb-4 p-0">
-        <div class="card-header py-3">
-            <h6 class="m-0 font-weight-bold text-primary">@L["Thông tin ghi danh"]</h6>
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">@L["Thông tin ghi danh hàng loạt"]</h6>
+            <span class="small text-muted">
+                <i class="fas fa-info-circle mr-1"></i> @L["Chọn học viên ở dòng cuối để tự động thêm dòng mới"]
+            </span>
         </div>
         <div class="card-body">
-            <form asp-action="Create" method="post">
+            <form asp-action="Create" method="post" id="bulkEnrollmentForm">
                 @Html.AntiForgeryToken()
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3" role="alert"></div>
 
                 <div class="row">
-                    <div class="col-md-6 form-group">
-                        <label asp-for="StudentId" class="font-weight-bold">@L["Chọn Học viên"] <span class="text-danger">*</span></label>
-                        <select asp-for="StudentId" class="form-control" asp-items="ViewBag.StudentId">
-                            <option value="">-- @L["Tìm và chọn học viên"] --</option>
-                        </select>
-                        <span asp-validation-for="StudentId" class="text-danger small"></span>
-                    </div>
-
                     <div class="col-md-6 form-group">
                         <label asp-for="ClassId" class="font-weight-bold">@L["Chọn lớp học"] <span class="text-danger">*</span></label>
                         <select asp-for="ClassId" id="classSelect" class="form-control" asp-items="ViewBag.ClassId">
@@ -41,45 +33,112 @@
                         </select>
                         <span asp-validation-for="ClassId" class="text-danger small"></span>
                     </div>
-                </div>
 
-                <div class="row">
-                    <div class="col-md-6 form-group">
-                        <label asp-for="ActualFee" class="font-weight-bold">@L["Học phí thực tế cần nộp (VNĐ)"] <span class="text-danger">*</span></label>
-                        <input asp-for="ActualFee" id="actualFeeInput" type="number" class="form-control" placeholder="@L["Học phí áp dụng sau giảm giá/ưu đãi"]" />
-                        <span asp-validation-for="ActualFee" class="text-danger small"></span>
-                    </div>
-
-                    <div class="col-md-6 form-group">
-                        <label asp-for="PaidAmount" class="font-weight-bold">@L["Số tiền đã nộp đợt 1 (VNĐ)"]</label>
-                        <input asp-for="PaidAmount" type="number" class="form-control" placeholder="@L["Nhập số tiền đã thanh toán ngay lúc đăng ký"]" />
-                        <span asp-validation-for="PaidAmount" class="text-danger small"></span>
-                    </div>
-                </div>
-
-                <div class="row">
                     <div class="col-md-6 form-group">
                         <label asp-for="EnrollmentDate" class="font-weight-bold">@L["Ngày đăng ký"]</label>
                         <input asp-for="EnrollmentDate" type="date" class="form-control" value="@Model.EnrollmentDate.ToString("yyyy-MM-dd")" />
                         <span asp-validation-for="EnrollmentDate" class="text-danger small"></span>
                     </div>
+                </div>
 
-                    <div class="col-md-6 form-group">
-                        <label asp-for="LearningStatus" class="font-weight-bold">@L["Trạng thái học ban đầu"]</label>
-                        <select asp-for="LearningStatus" class="form-control">
-                            <option value="DangHoc">@L["Đang học"]</option>
-                            <option value="BaoLuu">@L["Bảo lưu"]</option>
-                            <option value="NghiHoc">@L["Nghỉ học"]</option>
-                        </select>
-                        <span asp-validation-for="LearningStatus" class="text-danger small"></span>
+                <!-- Hiển thị trạng thái sĩ số lớp học -->
+                <div id="capacityBanner" class="alert alert-info d-none mb-3" role="alert">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center">
+                        <div>
+                            <i class="fas fa-users mr-1"></i>
+                            <strong>@L["Sĩ số lớp"]:</strong>
+                            <span id="capCurrentCount">0</span> / <span id="capMaxCapacity">0</span> @L["học viên"]
+                            <span class="mx-2">|</span>
+                            <strong>@L["Còn trống"]:</strong>
+                            <span id="capRemainingCount" class="font-weight-bold">0</span> @L["chỗ"]
+                        </div>
+                        <div>
+                            <strong>@L["Đang chọn thêm"]:</strong>
+                            <span id="capSelectedCount" class="badge badge-primary">0</span> @L["học viên"]
+                        </div>
                     </div>
+                </div>
+
+                <div id="capacityWarningAlert" class="alert alert-danger d-none mb-3" role="alert">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    <span id="capacityWarningText"></span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="font-weight-bold text-gray-800 mb-0">@L["Danh sách học viên ghi danh"]</h6>
+                    <button type="button" id="btnAddRow" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-plus mr-1"></i> @L["Thêm dòng"]
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" id="enrollmentRowsTable">
+                        <thead class="thead-light">
+                            <tr>
+                                <th class="text-center" style="width: 50px;">#</th>
+                                <th class="text-nowrap" style="min-width: 260px;">@L["Chọn Học viên"] <span class="text-danger">*</span></th>
+                                <th class="text-nowrap" style="width: 170px;">@L["Học phí"] <span class="text-danger">*</span></th>
+                                <th class="text-nowrap" style="width: 170px;">@L["Đã nộp"]</th>
+                                <th class="text-nowrap" style="width: 160px;">@L["Trạng thái học"]</th>
+                                <th class="text-center text-nowrap" style="width: 70px;">@L["Xóa"]</th>
+                            </tr>
+                        </thead>
+                        <tbody id="enrollmentRowsBody">
+                            @for (int i = 0; i < Model.Rows.Count; i++)
+                            {
+                                <tr class="enrollment-row">
+                                    <td class="text-center align-middle font-weight-bold row-index">@(i + 1)</td>
+                                    <td class="align-middle">
+                                        <select name="Rows[@i].StudentId" class="form-control form-control-sm student-select">
+                                            <option value="">-- @L["Tìm và chọn học viên"] --</option>
+                                            @if (ViewBag.StudentId is SelectList students)
+                                            {
+                                                foreach (var s in students)
+                                                {
+                                                    var isSelected = Model.Rows[i].StudentId?.ToString() == s.Value;
+                                                    <option value="@s.Value" selected="@isSelected">@s.Text</option>
+                                                }
+                                            }
+                                        </select>
+                                        <span asp-validation-for="Rows[i].StudentId" class="text-danger small d-block row-student-error"></span>
+                                    </td>
+                                    <td class="align-middle">
+                                        <input name="Rows[@i].ActualFee" type="text" inputmode="numeric"
+                                               class="form-control form-control-sm text-right currency-input actual-fee-input"
+                                               value="@Model.Rows[i].ActualFee.ToString("0")"
+                                               placeholder="@L["Học phí"]" />
+                                        <span asp-validation-for="Rows[i].ActualFee" class="text-danger small d-block"></span>
+                                    </td>
+                                    <td class="align-middle">
+                                        <input name="Rows[@i].PaidAmount" type="text" inputmode="numeric"
+                                               class="form-control form-control-sm text-right currency-input paid-amount-input"
+                                               value="@Model.Rows[i].PaidAmount.ToString("0")"
+                                               placeholder="0" />
+                                        <span asp-validation-for="Rows[i].PaidAmount" class="text-danger small d-block"></span>
+                                    </td>
+                                    <td class="align-middle">
+                                        <select name="Rows[@i].LearningStatus" class="form-control form-control-sm learning-status-select">
+                                            <option value="DangHoc" selected="@(Model.Rows[i].LearningStatus == "DangHoc")">@L["Đang học"]</option>
+                                            <option value="BaoLuu" selected="@(Model.Rows[i].LearningStatus == "BaoLuu")">@L["Bảo lưu"]</option>
+                                            <option value="NghiHoc" selected="@(Model.Rows[i].LearningStatus == "NghiHoc")">@L["Nghỉ học"]</option>
+                                        </select>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="@L["Xóa dòng"]">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
 
                 <hr />
 
                 <div class="d-flex justify-content-between">
                     <a asp-action="Index" class="btn btn-secondary shadow-sm">@L["Hủy bỏ"]</a>
-                    <button type="submit" class="btn btn-primary shadow-sm">
+                    <button type="submit" id="btnSubmitEnrollment" class="btn btn-primary shadow-sm">
                         <i class="fas fa-save mr-1"></i> @L["Xác nhận ghi danh"]
                     </button>
                 </div>
@@ -89,36 +148,346 @@
 
 </div>
 
+<!-- Template options học viên để tạo dòng mới bằng JS -->
+<select id="studentOptionsTemplate" class="d-none">
+    <option value="">-- @L["Tìm và chọn học viên"] --</option>
+    @if (ViewBag.StudentId is SelectList templateStudents)
+    {
+        foreach (var s in templateStudents)
+        {
+            <option value="@s.Value">@s.Text</option>
+        }
+    }
+</select>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        // Tự động lấy học phí chuẩn của khóa học khi đổi lớp học
-        $('#classSelect').on('change', function () {
-            var selectedClassId = $(this).val();
+        (function () {
+            var i18n = {
+                tuitionFeePlaceholder: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Học phí"].Value)),
+                statusStudying: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Đang học"].Value)),
+                statusReserved: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Bảo lưu"].Value)),
+                statusDropped: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Nghỉ học"].Value)),
+                removeRowTitle: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Xóa dòng"].Value)),
+                duplicateStudent: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Học viên này bị trùng lặp trong danh sách đang chọn."].Value)),
+                alreadyEnrolled: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Học viên này đã được ghi danh vào lớp học được chọn!"].Value)),
+                classFull: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Lớp học đã đủ sĩ số tối đa ({0}/{1}). Không thể ghi danh thêm học viên!"].Value)),
+                exceedCapacity: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Số lượng học viên đang chọn ({0}) vượt quá số chỗ còn trống của lớp ({1} chỗ)!"].Value)),
+                cannotAddRowFull: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Lớp học đã đủ sĩ số tối đa ({0}/{1}). Không thể thêm dòng mới!"].Value)),
+                cannotAddRowRemaining: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Không thể thêm dòng mới vì lớp chỉ còn trống {0} chỗ!"].Value)),
+                selectAtLeastOne: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Vui lòng chọn ít nhất một học viên để ghi danh."].Value)),
+                loadClassError: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Lỗi khi tải thông tin lớp học:"].Value))
+            };
 
-            if (!selectedClassId) {
-                $('#actualFeeInput').val('');
-                return;
+            function formatMsg(template) {
+                var args = Array.prototype.slice.call(arguments, 1);
+                return template.replace(/\{(\d+)\}/g, function (match, idx) {
+                    return args[idx] !== undefined ? args[idx] : match;
+                });
             }
 
-            $.ajax({
-                url: '/api/classes/' + encodeURIComponent(selectedClassId) + '/fee',
-                type: 'GET',
-                dataType: 'json',
-                success: function (data) {
-                    if (data && data.fee !== undefined) {
-                        $('#actualFeeInput').val(data.fee);
+            var classState = {
+                loaded: false,
+                defaultFee: 0,
+                maxCapacity: 0,
+                currentCount: 0,
+                remainingCapacity: 0,
+                enrolledStudentIds: []
+            };
+            var previousDefaultFee = 0;
+
+            function formatDots(value) {
+                var digits = String(value === undefined || value === null ? '' : value).replace(/\D/g, '');
+                if (!digits) {
+                    return '';
+                }
+                digits = digits.replace(/^0+(?=\d)/, '');
+                return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            }
+
+            function parseCurrency(value) {
+                var digits = String(value === undefined || value === null ? '' : value).replace(/\D/g, '');
+                return digits ? parseInt(digits, 10) : 0;
+            }
+
+            function formatRowCurrencyInputs($scope) {
+                $scope.find('.currency-input').each(function () {
+                    var formatted = formatDots($(this).val());
+                    $(this).val(formatted === '' ? '0' : formatted);
+                });
+            }
+
+            function buildRowHtml(index, feeValue) {
+                var optionsHtml = $('#studentOptionsTemplate').html();
+                var fee = formatDots(feeValue !== undefined && feeValue !== null && feeValue !== '' ? Math.round(Number(feeValue)) : 0) || '0';
+
+                return '<tr class="enrollment-row">' +
+                    '<td class="text-center align-middle font-weight-bold row-index">' + (index + 1) + '</td>' +
+                    '<td class="align-middle">' +
+                        '<select name="Rows[' + index + '].StudentId" class="form-control form-control-sm student-select">' +
+                            optionsHtml +
+                        '</select>' +
+                        '<span class="text-danger small d-block row-student-error"></span>' +
+                    '</td>' +
+                    '<td class="align-middle">' +
+                        '<input name="Rows[' + index + '].ActualFee" type="text" inputmode="numeric" class="form-control form-control-sm text-right currency-input actual-fee-input" value="' + fee + '" placeholder="' + i18n.tuitionFeePlaceholder + '" />' +
+                    '</td>' +
+                    '<td class="align-middle">' +
+                        '<input name="Rows[' + index + '].PaidAmount" type="text" inputmode="numeric" class="form-control form-control-sm text-right currency-input paid-amount-input" value="0" placeholder="0" />' +
+                    '</td>' +
+                    '<td class="align-middle">' +
+                        '<select name="Rows[' + index + '].LearningStatus" class="form-control form-control-sm learning-status-select">' +
+                            '<option value="DangHoc" selected>' + i18n.statusStudying + '</option>' +
+                            '<option value="BaoLuu">' + i18n.statusReserved + '</option>' +
+                            '<option value="NghiHoc">' + i18n.statusDropped + '</option>' +
+                        '</select>' +
+                    '</td>' +
+                    '<td class="text-center align-middle">' +
+                        '<button type="button" class="btn btn-sm btn-outline-danger btn-remove-row" title="' + i18n.removeRowTitle + '">' +
+                            '<i class="fas fa-trash-alt"></i>' +
+                        '</button>' +
+                    '</td>' +
+                '</tr>';
+            }
+
+            function reindexRows() {
+                $('#enrollmentRowsBody .enrollment-row').each(function (idx) {
+                    $(this).find('.row-index').text(idx + 1);
+                    $(this).find('.student-select').attr('name', 'Rows[' + idx + '].StudentId');
+                    $(this).find('.actual-fee-input').attr('name', 'Rows[' + idx + '].ActualFee');
+                    $(this).find('.paid-amount-input').attr('name', 'Rows[' + idx + '].PaidAmount');
+                    $(this).find('.learning-status-select').attr('name', 'Rows[' + idx + '].LearningStatus');
+                });
+            }
+
+            function appendNewRow() {
+                var nextIndex = $('#enrollmentRowsBody .enrollment-row').length;
+                var fee = classState.loaded ? classState.defaultFee : 0;
+                $('#enrollmentRowsBody').append(buildRowHtml(nextIndex, fee));
+                reindexRows();
+            }
+
+            function getSelectedRowsCount() {
+                var count = 0;
+                $('#enrollmentRowsBody .student-select').each(function () {
+                    if ($(this).val()) {
+                        count++;
                     }
-                },
-                error: function (xhr) {
-                    $('#actualFeeInput').val('');
-                    if (xhr.status === 404) {
-                        console.warn(xhr.responseJSON?.message || 'Không tìm thấy lớp học.');
+                });
+                return count;
+            }
+
+            function validateAllRows() {
+                var selectedIds = {};
+                var hasRowError = false;
+                var selectedCount = 0;
+
+                $('#enrollmentRowsBody .enrollment-row').each(function () {
+                    var $row = $(this);
+                    var $select = $row.find('.student-select');
+                    var $err = $row.find('.row-student-error');
+                    var val = $select.val();
+
+                    $row.removeClass('table-danger');
+                    $select.removeClass('is-invalid');
+
+                    var errorMsg = '';
+
+                    if (val) {
+                        selectedCount++;
+                        var studentIdNum = parseInt(val, 10);
+
+                        if (selectedIds[val]) {
+                            errorMsg = i18n.duplicateStudent;
+                        } else {
+                            selectedIds[val] = true;
+                            if (classState.loaded && classState.enrolledStudentIds.indexOf(studentIdNum) !== -1) {
+                                errorMsg = i18n.alreadyEnrolled;
+                            }
+                        }
+                    }
+
+                    if (errorMsg) {
+                        hasRowError = true;
+                        $row.addClass('table-danger');
+                        $select.addClass('is-invalid');
+                        $err.text(errorMsg);
                     } else {
-                        console.error('Lỗi khi tải học phí:', xhr.responseJSON?.message || xhr.statusText);
+                        $err.text('');
+                    }
+                });
+
+                var hasCapacityError = false;
+                if (classState.loaded) {
+                    $('#capacityBanner').removeClass('d-none alert-info alert-warning alert-danger');
+                    $('#capCurrentCount').text(classState.currentCount);
+                    $('#capMaxCapacity').text(classState.maxCapacity);
+                    $('#capRemainingCount').text(classState.remainingCapacity);
+                    $('#capSelectedCount').text(selectedCount);
+
+                    if (classState.remainingCapacity <= 0) {
+                        hasCapacityError = true;
+                        $('#capacityBanner').addClass('alert-danger');
+                        $('#capacityWarningAlert').removeClass('d-none');
+                        $('#capacityWarningText').text(formatMsg(i18n.classFull, classState.currentCount, classState.maxCapacity));
+                    } else if (selectedCount > classState.remainingCapacity) {
+                        hasCapacityError = true;
+                        $('#capacityBanner').addClass('alert-danger');
+                        $('#capacityWarningAlert').removeClass('d-none');
+                        $('#capacityWarningText').text(formatMsg(i18n.exceedCapacity, selectedCount, classState.remainingCapacity));
+                    } else if (selectedCount === classState.remainingCapacity && selectedCount > 0) {
+                        $('#capacityBanner').addClass('alert-warning');
+                        $('#capacityWarningAlert').addClass('d-none');
+                    } else {
+                        $('#capacityBanner').addClass('alert-info');
+                        $('#capacityWarningAlert').addClass('d-none');
+                    }
+                } else {
+                    $('#capacityBanner').addClass('d-none');
+                    $('#capacityWarningAlert').addClass('d-none');
+                }
+
+                $('#btnSubmitEnrollment').prop('disabled', hasRowError || hasCapacityError);
+                return !hasRowError && !hasCapacityError;
+            }
+
+            function loadClassInfo(selectedClassId) {
+                if (!selectedClassId) {
+                    classState = {
+                        loaded: false,
+                        defaultFee: 0,
+                        maxCapacity: 0,
+                        currentCount: 0,
+                        remainingCapacity: 0,
+                        enrolledStudentIds: []
+                    };
+                    validateAllRows();
+                    return;
+                }
+
+                $.ajax({
+                    url: '/api/classes/' + encodeURIComponent(selectedClassId) + '/fee',
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function (data) {
+                        if (data && data.fee !== undefined) {
+                            classState.loaded = true;
+                            classState.defaultFee = data.fee;
+                            classState.maxCapacity = data.maxCapacity || 0;
+                            classState.currentCount = data.currentCount || 0;
+                            classState.remainingCapacity = data.remainingCapacity || 0;
+                            classState.enrolledStudentIds = data.enrolledStudentIds || [];
+
+                            $('#enrollmentRowsBody .actual-fee-input').each(function () {
+                                var currentVal = parseCurrency($(this).val());
+                                if (currentVal === 0 || currentVal === previousDefaultFee) {
+                                    $(this).val(formatDots(Math.round(Number(data.fee))) || '0');
+                                }
+                            });
+                            previousDefaultFee = Math.round(Number(data.fee));
+
+                            validateAllRows();
+                        }
+                    },
+                    error: function (xhr) {
+                        classState.loaded = false;
+                        validateAllRows();
+                        console.error(i18n.loadClassError, xhr.responseJSON?.message || xhr.statusText);
+                    }
+                });
+            }
+
+            $('#classSelect').on('change', function () {
+                loadClassInfo($(this).val());
+            });
+
+            $(document).on('change', '.student-select', function () {
+                var $currentRow = $(this).closest('.enrollment-row');
+                var isLastRow = $currentRow.is(':last-child');
+                var hasValue = !!$(this).val();
+
+                validateAllRows();
+
+                if (isLastRow && hasValue) {
+                    var selectedCount = getSelectedRowsCount();
+                    if (!classState.loaded || selectedCount < classState.remainingCapacity) {
+                        appendNewRow();
                     }
                 }
             });
-        });
+
+            $('#btnAddRow').on('click', function () {
+                if (classState.loaded) {
+                    var totalRows = $('#enrollmentRowsBody .enrollment-row').length;
+                    var selectedCount = getSelectedRowsCount();
+                    if (classState.remainingCapacity <= 0) {
+                        $('#capacityWarningAlert').removeClass('d-none');
+                        $('#capacityWarningText').text(formatMsg(i18n.cannotAddRowFull, classState.currentCount, classState.maxCapacity));
+                        return;
+                    }
+                    if (selectedCount >= classState.remainingCapacity || totalRows >= classState.remainingCapacity) {
+                        $('#capacityWarningAlert').removeClass('d-none');
+                        $('#capacityWarningText').text(formatMsg(i18n.cannotAddRowRemaining, classState.remainingCapacity));
+                        return;
+                    }
+                }
+                appendNewRow();
+            });
+
+            $(document).on('click', '.btn-remove-row', function () {
+                var $rows = $('#enrollmentRowsBody .enrollment-row');
+                if ($rows.length <= 1) {
+                    $rows.first().find('.student-select').val('');
+                    $rows.first().find('.paid-amount-input').val('0');
+                    $rows.first().find('.learning-status-select').val('DangHoc');
+                } else {
+                    $(this).closest('.enrollment-row').remove();
+                }
+                reindexRows();
+                validateAllRows();
+            });
+
+            $(document).on('input', '.currency-input', function () {
+                var formatted = formatDots($(this).val());
+                $(this).val(formatted);
+            });
+
+            $(document).on('blur', '.currency-input', function () {
+                if (!$(this).val()) {
+                    $(this).val('0');
+                }
+            });
+
+            $('#bulkEnrollmentForm').on('submit', function (e) {
+                reindexRows();
+                var selectedCount = getSelectedRowsCount();
+                if (selectedCount === 0) {
+                    e.preventDefault();
+                    $('#capacityWarningAlert').removeClass('d-none');
+                    $('#capacityWarningText').text(i18n.selectAtLeastOne);
+                    return false;
+                }
+                if (!validateAllRows()) {
+                    e.preventDefault();
+                    return false;
+                }
+
+                // Bỏ dấu chấm phân cách hàng nghìn trước khi gửi về server
+                $('#enrollmentRowsBody .currency-input').each(function () {
+                    var raw = parseCurrency($(this).val());
+                    $(this).val(raw);
+                });
+            });
+
+            formatRowCurrencyInputs($('#enrollmentRowsBody'));
+
+            var initialClassId = $('#classSelect').val();
+            if (initialClassId) {
+                loadClassInfo(initialClassId);
+            } else {
+                validateAllRows();
+            }
+        })();
     </script>
 }
