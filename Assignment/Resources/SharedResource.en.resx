@@ -1725,4 +1725,25 @@
   <data name="Đang tải dữ liệu thống kê..." xml:space="preserve"><value>Loading statistics...</value></data>
   <data name="Không tải được dữ liệu thống kê. Vui lòng thử tải lại." xml:space="preserve"><value>Could not load statistics. Please try again.</value></data>
   <data name="Đặt cọc" xml:space="preserve"><value>Deposit paid</value></data>
+  <data name="Thông tin ghi danh hàng loạt" xml:space="preserve"><value>Bulk enrollment information</value></data>
+  <data name="Chọn học viên ở dòng cuối để tự động thêm dòng mới" xml:space="preserve"><value>Select a student in the last row to automatically add a new row</value></data>
+  <data name="Sĩ số lớp" xml:space="preserve"><value>Class capacity</value></data>
+  <data name="Còn trống" xml:space="preserve"><value>Available</value></data>
+  <data name="chỗ" xml:space="preserve"><value>slots</value></data>
+  <data name="Đang chọn thêm" xml:space="preserve"><value>Selected to add</value></data>
+  <data name="Danh sách học viên ghi danh" xml:space="preserve"><value>Students to enroll</value></data>
+  <data name="Thêm dòng" xml:space="preserve"><value>Add row</value></data>
+  <data name="Xóa dòng" xml:space="preserve"><value>Remove row</value></data>
+  <data name="Vui lòng chọn ít nhất một học viên để ghi danh." xml:space="preserve"><value>Please select at least one student to enroll.</value></data>
+  <data name="Vui lòng chọn lớp học hợp lệ." xml:space="preserve"><value>Please select a valid class.</value></data>
+  <data name="Học viên này bị trùng lặp trong danh sách đang chọn." xml:space="preserve"><value>This student is duplicated in the selected list.</value></data>
+  <data name="Lớp học hiện có {0}/{1} học viên (còn trống {2} chỗ). Không thể ghi danh thêm {3} học viên vì sẽ vượt quá sĩ số tối đa!" xml:space="preserve"><value>The class currently has {0}/{1} students ({2} slots remaining). Cannot enroll {3} more students as it would exceed the maximum capacity!</value></data>
+  <data name="Đã ghi danh thành công {0} học viên vào lớp!" xml:space="preserve"><value>Successfully enrolled {0} students into the class!</value></data>
+  <data name="Lớp học đã đủ sĩ số tối đa ({0}/{1}). Không thể ghi danh thêm học viên!" xml:space="preserve"><value>The class has reached maximum capacity ({0}/{1}). Cannot enroll more students!</value></data>
+  <data name="Số lượng học viên đang chọn ({0}) vượt quá số chỗ còn trống của lớp ({1} chỗ)!" xml:space="preserve"><value>The number of selected students ({0}) exceeds the remaining slots in the class ({1} slots)!</value></data>
+  <data name="Lớp học đã đủ sĩ số tối đa ({0}/{1}). Không thể thêm dòng mới!" xml:space="preserve"><value>The class has reached maximum capacity ({0}/{1}). Cannot add a new row!</value></data>
+  <data name="Không thể thêm dòng mới vì lớp chỉ còn trống {0} chỗ!" xml:space="preserve"><value>Cannot add a new row because the class only has {0} slots remaining!</value></data>
+  <data name="Lỗi khi tải thông tin lớp học:" xml:space="preserve"><value>Error loading class information:</value></data>
+  <data name="Học phí phải từ 0 đến 100.000.000 VNĐ" xml:space="preserve"><value>Tuition fee must be between 0 and 100,000,000 VND</value></data>
+  <data name="Số tiền đã nộp phải từ 0 đến 100.000.000 VNĐ" xml:space="preserve"><value>Paid amount must be between 0 and 100,000,000 VND</value></data>
 </root>

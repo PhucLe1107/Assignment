@@ -1,4 +1,4 @@
-﻿@*
+@*
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 @{
@@ -88,26 +88,26 @@
                 <table class="table table-bordered" width="100%" cellspacing="0">
                     <thead class="thead-light">
                         <tr>
-                            <th>@L["Học viên"]</th>
-                            <th>@L["Lớp học"]</th>
-                            <th>@L["Ngày ghi danh"]</th>
-                            <th>@L["Học phí thực tế"]</th>
-                            <th>@L["Đã đóng"]</th>
-                            <th>@L["Học phí"]</th>
-                            <th>@L["Trạng thái học"]</th>
-                            <th class="text-center" style="width: 170px;">@L["Thao tác"]</th>
+                            <th class="text-nowrap">@L["Học viên"]</th>
+                            <th class="text-nowrap">@L["Lớp học"]</th>
+                            <th class="text-nowrap">@L["Ngày ghi danh"]</th>
+                            <th class="text-nowrap">@L["Học phí thực tế"]</th>
+                            <th class="text-nowrap">@L["Đã đóng"]</th>
+                            <th class="text-nowrap">@L["Học phí"]</th>
+                            <th class="text-nowrap">@L["Trạng thái học"]</th>
+                            <th class="text-center text-nowrap" style="width: 130px;">@L["Thao tác"]</th>
                         </tr>
                     </thead>
                     <tfoot>
                         <tr>
-                            <th>@L["Học viên"]</th>
-                            <th>@L["Lớp học"]</th>
-                            <th>@L["Ngày ghi danh"]</th>
-                            <th>@L["Học phí thực tế"]</th>
-                            <th>@L["Đã đóng"]</th>
-                            <th>@L["Học phí"]</th>
-                            <th>@L["Trạng thái học"]</th>
-                            <th class="text-center">@L["Thao tác"]</th>
+                            <th class="text-nowrap">@L["Học viên"]</th>
+                            <th class="text-nowrap">@L["Lớp học"]</th>
+                            <th class="text-nowrap">@L["Ngày ghi danh"]</th>
+                            <th class="text-nowrap">@L["Học phí thực tế"]</th>
+                            <th class="text-nowrap">@L["Đã đóng"]</th>
+                            <th class="text-nowrap">@L["Học phí"]</th>
+                            <th class="text-nowrap">@L["Trạng thái học"]</th>
+                            <th class="text-center text-nowrap">@L["Thao tác"]</th>
                         </tr>
                     </tfoot>
                     <tbody>
@@ -125,10 +125,10 @@
                                         <strong>@item.Class?.ClassCode</strong> - @item.Class?.ClassName
                                         <div class="small text-muted font-italic">@item.Class?.Course?.CourseName</div>
                                     </td>
-                                    <td class="align-middle">@item.EnrollmentDate.ToString("d")</td>
-                                    <td class="align-middle font-weight-bold text-dark">@item.ActualFee.ToString("N0") @L["đ"]</td>
-                                    <td class="align-middle text-success font-weight-bold">@item.PaidAmount.ToString("N0") @L["đ"]</td>
-                                    <td class="align-middle text-center">
+                                    <td class="align-middle text-nowrap">@item.EnrollmentDate.ToString("d")</td>
+                                    <td class="align-middle font-weight-bold text-dark text-nowrap">@item.ActualFee.ToString("N0") @L["đ"]</td>
+                                    <td class="align-middle text-success font-weight-bold text-nowrap">@item.PaidAmount.ToString("N0") @L["đ"]</td>
+                                    <td class="align-middle text-center text-nowrap">
                                         @if (item.PaymentStatus == "DaNopDu" || remaining <= 0)
                                         {
                                             <span class="badge badge-success px-2 py-1">@L["Đã nộp đủ"]</span>
@@ -140,7 +140,7 @@
                                             </span>
                                         }
                                     </td>
-                                    <td class="align-middle text-center">
+                                    <td class="align-middle text-center text-nowrap">
                                         @switch (item.LearningStatus)
                                         {
                                             case "DangHoc":
@@ -160,7 +160,7 @@
                                                 break;
                                         }
                                     </td>
-                                    <td class="text-center align-middle">
+                                    <td class="text-center align-middle text-nowrap">
                                         <a asp-action="Details" asp-route-id="@item.EnrollmentId" class="btn btn-info btn-circle btn-sm" title="@L["Xem chi tiết"]">
                                             <i class="fas fa-eye"></i>
                                         </a>

@@ -1,7 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Assignment.Models;
 using Assignment.Models.Common;
 using Assignment.Models.Data;
 using Assignment.Models.Entities;
@@ -95,79 +96,152 @@ namespace Assignment.Controllers
         {
             await PopulateDropDowns(classId, studentId);
 
-            var enrollment = new Enrollment
-            {
-                EnrollmentDate = DateTime.Now,
-                PaymentStatus = "ConNo",
-                LearningStatus = "DangHoc",
-                PaidAmount = 0
-            };
-
-            // Giá học phí của lớp học được chọn
+            decimal defaultFee = 0;
             if (classId.HasValue)
             {
-                enrollment.ClassId = classId.Value;
-                var cls = await _context.Classes.Include(c => c.Course).FirstOrDefaultAsync(c => c.ClassId == classId.Value);
+                var cls = await _context.Classes
+                    .Include(c => c.Course)
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.ClassId == classId.Value);
                 if (cls?.Course != null)
                 {
-                    enrollment.ActualFee = cls.Course.BaseTuitionFee;
+                    defaultFee = cls.Course.BaseTuitionFee;
                 }
             }
 
-            if (studentId.HasValue)
+            var model = new BulkEnrollmentViewModel
             {
-                enrollment.StudentId = studentId.Value;
+                ClassId = classId ?? 0,
+                EnrollmentDate = DateTime.Today,
+                Rows = new List<BulkEnrollmentRowViewModel>()
+            };
+
+            if (studentId.HasValue && studentId.Value > 0)
+            {
+                model.Rows.Add(new BulkEnrollmentRowViewModel
+                {
+                    StudentId = studentId.Value,
+                    ActualFee = defaultFee,
+                    PaidAmount = 0,
+                    LearningStatus = "DangHoc"
+                });
             }
 
-            return View(enrollment);
+            // Luôn có sẵn 1 dòng trống ở cuối để nhập thêm nhanh
+            model.Rows.Add(new BulkEnrollmentRowViewModel
+            {
+                ActualFee = defaultFee,
+                PaidAmount = 0,
+                LearningStatus = "DangHoc"
+            });
+
+            return View(model);
         }
 
         // POST: /Enrollment/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Enrollment enrollment)
+        public async Task<IActionResult> Create(BulkEnrollmentViewModel model)
         {
-            bool isAlreadyEnrolled = await _context.Enrollments.AnyAsync(e =>
-                e.StudentId == enrollment.StudentId && e.ClassId == enrollment.ClassId);
+            model.Rows ??= new List<BulkEnrollmentRowViewModel>();
 
-            if (isAlreadyEnrolled)
+            // Bỏ qua các dòng trống chưa chọn học viên (ví dụ dòng trống tự động thêm ở cuối bảng)
+            var validRows = new List<(BulkEnrollmentRowViewModel Row, int Index)>();
+            for (int i = 0; i < model.Rows.Count; i++)
             {
-                ModelState.AddModelError("", _localizer["Học viên này đã được ghi danh vào lớp học được chọn!"]);
+                var row = model.Rows[i];
+                if (!row.StudentId.HasValue || row.StudentId.Value <= 0)
+                {
+                    var prefix = $"Rows[{i}].";
+                    foreach (var key in ModelState.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+                    {
+                        ModelState.Remove(key);
+                    }
+                    continue;
+                }
+
+                validRows.Add((row, i));
+            }
+
+            if (validRows.Count == 0)
+            {
+                ModelState.AddModelError("", _localizer["Vui lòng chọn ít nhất một học viên để ghi danh."]);
             }
 
             var targetClass = await _context.Classes
                 .Include(c => c.Enrollments)
-                .FirstOrDefaultAsync(c => c.ClassId == enrollment.ClassId);
+                .FirstOrDefaultAsync(c => c.ClassId == model.ClassId);
 
-            if (targetClass != null && (targetClass.Enrollments?.Count ?? 0) >= targetClass.MaxCapacity)
+            if (targetClass == null)
             {
-                ModelState.AddModelError("ClassId", _localizer["Lớp học đã đủ sĩ số tối đa ({0} học viên). Không thể thêm mới!", targetClass.MaxCapacity]);
+                ModelState.AddModelError(nameof(model.ClassId), _localizer["Vui lòng chọn lớp học hợp lệ."]);
             }
 
-            if (enrollment.PaidAmount >= enrollment.ActualFee && enrollment.ActualFee > 0)
+            // Kiểm tra trùng lặp học viên trong cùng lần gửi và học viên đã ghi danh từ trước
+            var seenStudentIds = new HashSet<int>();
+            var existingStudentIds = targetClass?.Enrollments?.Select(e => e.StudentId).ToHashSet() ?? new HashSet<int>();
+
+            foreach (var item in validRows)
             {
-                enrollment.PaymentStatus = "DaNopDu";
-            }
-            else
-            {
-                enrollment.PaymentStatus = "ConNo";
+                int sid = item.Row.StudentId!.Value;
+                if (!seenStudentIds.Add(sid))
+                {
+                    ModelState.AddModelError($"Rows[{item.Index}].StudentId", _localizer["Học viên này bị trùng lặp trong danh sách đang chọn."]);
+                }
+                else if (existingStudentIds.Contains(sid))
+                {
+                    ModelState.AddModelError($"Rows[{item.Index}].StudentId", _localizer["Học viên này đã được ghi danh vào lớp học được chọn!"]);
+                }
             }
 
-            ModelState.Remove(nameof(enrollment.Student));
-            ModelState.Remove(nameof(enrollment.Class));
-            ModelState.Remove(nameof(enrollment.Attendances));
-            ModelState.Remove(nameof(enrollment.Grades));
-
-            if (ModelState.IsValid)
+            // Validate sĩ số tối đa của lớp học
+            if (targetClass != null && validRows.Count > 0)
             {
-                _context.Enrollments.Add(enrollment);
+                int currentCount = targetClass.Enrollments?.Count ?? 0;
+                int remainingCapacity = Math.Max(0, targetClass.MaxCapacity - currentCount);
+                if (currentCount + validRows.Count > targetClass.MaxCapacity)
+                {
+                    ModelState.AddModelError("", _localizer[
+                        "Lớp học hiện có {0}/{1} học viên (còn trống {2} chỗ). Không thể ghi danh thêm {3} học viên vì sẽ vượt quá sĩ số tối đa!",
+                        currentCount, targetClass.MaxCapacity, remainingCapacity, validRows.Count]);
+                }
+            }
+
+            if (ModelState.IsValid && targetClass != null)
+            {
+                var enrollmentsToAdd = new List<Enrollment>(validRows.Count);
+                foreach (var item in validRows)
+                {
+                    var row = item.Row;
+                    var paymentStatus = (row.PaidAmount >= row.ActualFee && row.ActualFee > 0)
+                        ? "DaNopDu"
+                        : "ConNo";
+
+                    enrollmentsToAdd.Add(new Enrollment
+                    {
+                        StudentId = row.StudentId!.Value,
+                        ClassId = model.ClassId,
+                        EnrollmentDate = model.EnrollmentDate,
+                        ActualFee = row.ActualFee,
+                        PaidAmount = row.PaidAmount,
+                        PaymentStatus = paymentStatus,
+                        LearningStatus = string.IsNullOrWhiteSpace(row.LearningStatus) ? "DangHoc" : row.LearningStatus
+                    });
+                }
+
+                _context.Enrollments.AddRange(enrollmentsToAdd);
                 await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = _localizer["Ghi danh học viên vào lớp thành công!"].Value;
+                TempData["SuccessMessage"] = _localizer["Đã ghi danh thành công {0} học viên vào lớp!", enrollmentsToAdd.Count].Value;
                 return RedirectToAction(nameof(Index));
             }
 
-            await PopulateDropDowns(enrollment.ClassId, enrollment.StudentId);
-            return View(enrollment);
+            if (model.Rows.Count == 0)
+            {
+                model.Rows.Add(new BulkEnrollmentRowViewModel());
+            }
+
+            await PopulateDropDowns(model.ClassId, null);
+            return View(model);
         }
 
         // GET: /Enrollment/Edit/5
@@ -284,7 +358,7 @@ namespace Assignment.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Lấy học phí gốc của lớp học qua JSON khi thay đổi dropdown
+        // Lấy học phí gốc, sĩ số và danh sách học viên đã ghi danh của lớp học qua JSON
         [HttpGet("api/classes/{classId:int}/fee")]
         [Produces("application/json")]
         public async Task<IActionResult> GetClassDefaultFee(int classId)
@@ -294,18 +368,31 @@ namespace Assignment.Controllers
                 return BadRequest(new { message = _localizer["Mã lớp học không hợp lệ."].Value });
             }
 
-            var baseFee = await _context.Classes
+            var classInfo = await _context.Classes
                 .AsNoTracking()
                 .Where(c => c.ClassId == classId)
-                .Select(c => c.Course != null ? (decimal?)c.Course.BaseTuitionFee : null)
+                .Select(c => new
+                {
+                    fee = c.Course != null ? (decimal?)c.Course.BaseTuitionFee : null,
+                    maxCapacity = c.MaxCapacity,
+                    currentCount = c.Enrollments.Count,
+                    enrolledStudentIds = c.Enrollments.Select(e => e.StudentId).ToList()
+                })
                 .FirstOrDefaultAsync();
 
-            if (baseFee == null)
+            if (classInfo == null || classInfo.fee == null)
             {
                 return NotFound(new { message = _localizer["Không tìm thấy thông tin học phí cho lớp học này."].Value });
             }
 
-            return Ok(new { fee = baseFee.Value });
+            return Ok(new
+            {
+                fee = classInfo.fee.Value,
+                maxCapacity = classInfo.maxCapacity,
+                currentCount = classInfo.currentCount,
+                remainingCapacity = Math.Max(0, classInfo.maxCapacity - classInfo.currentCount),
+                enrolledStudentIds = classInfo.enrolledStudentIds
+            });
         }
 
         private bool EnrollmentExists(int id)
