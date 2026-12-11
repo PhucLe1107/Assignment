@@ -1,4 +1,4 @@
-﻿@*
+@*
     For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 *@
 @model Assignment.Models.AttendanceSheetViewModel
@@ -26,6 +26,21 @@
         </div>
     }
 
+    @if (ViewData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle mr-1"></i> @ViewData["ErrorMessage"]
+            <button type="button" class="close" data-dismiss="alert" aria-label="@L["Đóng"]">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    }
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+    }
+
     <!-- Form Chọn lớp & buổi để load bảng -->
     <div class="card shadow mb-4">
         <div class="card-header py-3">
@@ -36,14 +51,14 @@
                 <div class="form-row align-items-end">
                     <div class="col-md-5 mb-2">
                         <label class="font-weight-bold">@L["Chọn lớp học"]:</label>
-                        <select name="classId" asp-items="ViewBag.ClassId" class="form-control form-control-sm" required>
+                        <select id="classSelect" name="classId" asp-items="ViewBag.ClassId" class="form-control form-control-sm" required>
                             <option value="">-- @L["Chọn lớp học"] --</option>
                         </select>
                     </div>
                     <div class="col-md-3 mb-2">
                         <label class="font-weight-bold">@L["Buổi học số"]:</label>
-                        <input type="number" name="sessionNumber" class="form-control form-control-sm" 
-                               value="@Model.SessionNumber" min="1" max="200" required />
+                        <input id="sessionNumberInput" type="number" name="sessionNumber" class="form-control form-control-sm" 
+                               value="@Model.SessionNumber" min="1" max="@(Model.TotalSessions > 0 ? Model.TotalSessions : 200)" required />
                     </div>
                     <div class="col-md-2 mb-2">
                         <label class="font-weight-bold">@L["Ngày học"]:</label>
@@ -56,6 +71,7 @@
                         </button>
                     </div>
                 </div>
+                <small id="sessionHint" class="form-text text-muted mt-1"></small>
             </form>
         </div>
     </div>
@@ -163,6 +179,54 @@
     <script>
         const presentText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Có mặt"].Value));
         const absentText = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Vắng"].Value));
+        const classSessionMeta = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.ClassSessionMeta ?? new Dictionary<int, object>()));
+        const maxSessionsTemplate = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Tối đa {0} buổi"].Value));
+        const nextSessionTemplate = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Gợi ý buổi tiếp theo: {0}"].Value));
+        const completedSessionsTemplate = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(L["Đã điểm danh đến buổi {0}/{1}"].Value));
+
+        function applyClassSessionMeta(autoFillSession) {
+            const classId = $('#classSelect').val();
+            const $input = $('#sessionNumberInput');
+            const $hint = $('#sessionHint');
+            const meta = classId ? classSessionMeta[classId] : null;
+
+            if (!meta) {
+                $input.attr('max', 200);
+                $hint.text('').removeClass('text-warning').addClass('text-muted');
+                return;
+            }
+
+            if (meta.totalSessions > 0) {
+                $input.attr('max', meta.totalSessions);
+            } else {
+                $input.attr('max', 200);
+            }
+
+            if (autoFillSession) {
+                $input.val(meta.nextSession);
+            }
+
+            if (meta.isCompleted) {
+                const msg = completedSessionsTemplate
+                    .replace('{0}', meta.lastSession)
+                    .replace('{1}', meta.totalSessions);
+                $hint.text(msg).removeClass('text-muted').addClass('text-warning font-weight-bold');
+            } else if (meta.totalSessions > 0) {
+                const maxMsg = maxSessionsTemplate.replace('{0}', meta.totalSessions);
+                const nextMsg = nextSessionTemplate.replace('{0}', meta.nextSession);
+                $hint.text(`${maxMsg} · ${nextMsg}`).removeClass('text-warning font-weight-bold').addClass('text-muted');
+            } else {
+                $hint.text('').removeClass('text-warning font-weight-bold').addClass('text-muted');
+            }
+        }
+
+        $('#classSelect').on('change', function () {
+            applyClassSessionMeta(true);
+        });
+
+        $(function () {
+            applyClassSessionMeta(false);
+        });
 
         function checkAll(isPresent) {
             $('.chk-present').prop('checked', isPresent).trigger('change');
