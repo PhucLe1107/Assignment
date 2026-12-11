@@ -1751,4 +1751,8 @@
   <data name="Vui lòng liên hệ quản trị viên nếu bạn cho rằng đây là nhầm lẫn." xml:space="preserve"><value>Please contact an administrator if you believe this is a mistake.</value></data>
   <data name="Về trang chủ" xml:space="preserve"><value>Back to home</value></data>
   <data name="Đổi tài khoản" xml:space="preserve"><value>Switch account</value></data>
+  <data name="Buổi học số phải từ 1 đến {0} (theo tổng số buổi của khóa học)." xml:space="preserve"><value>Session number must be between 1 and {0} (course total sessions).</value></data>
+  <data name="Tối đa {0} buổi" xml:space="preserve"><value>Max {0} sessions</value></data>
+  <data name="Gợi ý buổi tiếp theo: {0}" xml:space="preserve"><value>Suggested next session: {0}</value></data>
+  <data name="Đã điểm danh đến buổi {0}/{1}" xml:space="preserve"><value>Attendance recorded up to session {0}/{1}</value></data>
 </root>

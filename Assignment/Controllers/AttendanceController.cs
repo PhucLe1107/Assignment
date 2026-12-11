@@ -1,4 +1,4 @@
-﻿using Assignment.Models;
+using Assignment.Models;
 using Assignment.Models.Common;
 using Assignment.Models.Data;
 using Assignment.Models.Entities;
@@ -82,8 +82,7 @@ namespace Assignment.Controllers
         [HttpGet]
         public async Task<IActionResult> TakeAttendance(int? classId, int? sessionNumber, DateTime? attendanceDate)
         {
-            var classes = await _context.Classes.OrderByDescending(c => c.ClassId).ToListAsync();
-            ViewBag.ClassId = new SelectList(classes, "ClassId", "ClassName", classId);
+            var lastSessionsByClass = await PopulateAttendanceClassDropdownAsync(classId);
 
             var model = new AttendanceSheetViewModel
             {
@@ -101,10 +100,27 @@ namespace Assignment.Controllers
 
                 if (targetClass != null)
                 {
+                    var totalSessions = targetClass.Course?.TotalSessions ?? 0;
+                    var lastSession = lastSessionsByClass.TryGetValue(targetClass.ClassId, out var maxSession) ? maxSession : 0;
+
+                    if (!sessionNumber.HasValue)
+                    {
+                        model.SessionNumber = totalSessions > 0
+                            ? Math.Min(lastSession + 1, totalSessions)
+                            : lastSession + 1;
+                    }
+
+                    model.TotalSessions = totalSessions;
+
+                    if (model.SessionNumber < 1 || (totalSessions > 0 && model.SessionNumber > totalSessions))
+                    {
+                        ViewData["ErrorMessage"] = _localizer["Buổi học số phải từ 1 đến {0} (theo tổng số buổi của khóa học).", totalSessions].Value;
+                        return View(model);
+                    }
+
                     model.ClassId = targetClass.ClassId;
                     model.ClassName = targetClass.ClassName;
                     model.ClassCode = targetClass.ClassCode;
-                    model.TotalSessions = targetClass.Course?.TotalSessions ?? 0;
 
                     // Lấy học viên đang học trong lớp
                     var activeEnrollments = targetClass.Enrollments
@@ -162,6 +178,30 @@ namespace Assignment.Controllers
             {
                 ModelState.AddModelError("ClassId", _localizer["Vui lòng chọn lớp học!"]);
             }
+            else
+            {
+                var targetClass = await _context.Classes
+                    .Include(c => c.Course)
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.ClassId == model.ClassId);
+
+                if (targetClass == null)
+                {
+                    ModelState.AddModelError("ClassId", _localizer["Vui lòng chọn lớp học!"]);
+                }
+                else
+                {
+                    var totalSessions = targetClass.Course?.TotalSessions ?? 0;
+                    model.TotalSessions = totalSessions;
+
+                    if (model.SessionNumber < 1 || (totalSessions > 0 && model.SessionNumber > totalSessions))
+                    {
+                        ModelState.AddModelError(
+                            "SessionNumber",
+                            _localizer["Buổi học số phải từ 1 đến {0} (theo tổng số buổi của khóa học).", totalSessions]);
+                    }
+                }
+            }
 
             if (ModelState.IsValid)
             {
@@ -200,9 +240,41 @@ namespace Assignment.Controllers
                 return RedirectToAction(nameof(TakeAttendance), new { classId = model.ClassId, sessionNumber = model.SessionNumber });
             }
 
-            var classes = await _context.Classes.OrderByDescending(c => c.ClassId).ToListAsync();
-            ViewBag.ClassId = new SelectList(classes, "ClassId", "ClassName", model.ClassId);
+            await PopulateAttendanceClassDropdownAsync(model.ClassId);
             return View("TakeAttendance", model);
+        }
+
+        private async Task<Dictionary<int, int>> PopulateAttendanceClassDropdownAsync(int? selectedClassId)
+        {
+            var classes = await _context.Classes
+                .Include(c => c.Course)
+                .OrderByDescending(c => c.ClassId)
+                .AsNoTracking()
+                .ToListAsync();
+
+            var lastSessionsByClass = await _context.Attendances
+                .GroupBy(a => a.Enrollment.ClassId)
+                .Select(g => new { ClassId = g.Key, MaxSession = g.Max(a => a.SessionNumber) })
+                .ToDictionaryAsync(x => x.ClassId, x => x.MaxSession);
+
+            ViewBag.ClassId = new SelectList(classes, "ClassId", "ClassName", selectedClassId);
+            ViewBag.ClassSessionMeta = classes.ToDictionary(
+                c => c.ClassId,
+                c =>
+                {
+                    var totalSessions = c.Course?.TotalSessions ?? 0;
+                    var lastSession = lastSessionsByClass.TryGetValue(c.ClassId, out var maxSession) ? maxSession : 0;
+                    var nextSession = totalSessions > 0 ? Math.Min(lastSession + 1, totalSessions) : lastSession + 1;
+                    return new
+                    {
+                        totalSessions,
+                        lastSession,
+                        nextSession,
+                        isCompleted = totalSessions > 0 && lastSession >= totalSessions
+                    };
+                });
+
+            return lastSessionsByClass;
         }
 
         // GET: /Attendance/Delete/5
