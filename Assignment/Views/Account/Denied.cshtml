@@ -1,0 +1,71 @@
+@{
+    Layout = null;
+    ViewData["Title"] = L["Truy cập bị từ chối"];
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isStudent = User.IsInRole("SinhVien");
+}
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>403 - @L["Truy cập bị từ chối"]</title>
+
+    <link href="~/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" type="text/css" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i"
+          rel="stylesheet" />
+    <link href="~/css/sb-admin-2.min.css" rel="stylesheet" />
+</head>
+<body class="bg-light">
+    <div class="container min-vh-100 d-flex align-items-center justify-content-center py-5">
+        <div class="text-center">
+            <div class="error mx-auto" data-text="403">403</div>
+            <p class="lead text-gray-800 mb-3 font-weight-bold">
+                <i class="fas fa-ban text-danger mr-2"></i>@L["Truy cập bị từ chối"]
+            </p>
+            <p class="text-gray-600 mb-2">
+                @L["Bạn không có quyền truy cập vào trang này."]
+            </p>
+            <p class="text-gray-500 small mb-4">
+                @L["Vui lòng liên hệ quản trị viên nếu bạn cho rằng đây là nhầm lẫn."]
+            </p>
+
+            <div class="d-flex justify-content-center flex-wrap" style="gap: 0.75rem;">
+                @if (isAuthenticated)
+                {
+                    if (isStudent)
+                    {
+                        <a class="btn btn-primary shadow-sm" asp-controller="StudentPortal" asp-action="MyLearning">
+                            <i class="fas fa-home fa-sm mr-1"></i>@L["Về trang chủ"]
+                        </a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-primary shadow-sm" asp-controller="Home" asp-action="Index">
+                            <i class="fas fa-home fa-sm mr-1"></i>@L["Về trang chủ"]
+                        </a>
+                    }
+
+                    <button type="button" class="btn btn-outline-secondary shadow-sm" onclick="window.history.back();">
+                        <i class="fas fa-arrow-left fa-sm mr-1"></i>@L["Quay lại"]
+                    </button>
+
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-danger shadow-sm">
+                            <i class="fas fa-sign-out-alt fa-sm mr-1"></i>@L["Đổi tài khoản"]
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn-primary shadow-sm" asp-controller="Account" asp-action="Login">
+                        <i class="fas fa-sign-in-alt fa-sm mr-1"></i>@L["Đăng nhập"]
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</body>
+</html>

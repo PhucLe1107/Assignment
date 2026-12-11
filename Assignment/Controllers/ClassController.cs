@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -206,7 +206,15 @@ namespace Assignment.Controllers
                 .OrderBy(c => c.CourseName)
                 .ToListAsync();
 
-            ViewBag.CourseId = new SelectList(coursesQuery, "CourseId", "CourseName", selectedCourse);
+            var courseItems = coursesQuery
+                .Select(c => new
+                {
+                    c.CourseId,
+                    DisplayName = $"{c.CourseName} ({_localizer["{0} buổi", c.TotalSessions].Value})"
+                })
+                .ToList();
+
+            ViewBag.CourseId = new SelectList(courseItems, "CourseId", "DisplayName", selectedCourse);
         }
     }
 }

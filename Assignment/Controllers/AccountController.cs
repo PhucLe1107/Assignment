@@ -1,4 +1,4 @@
-﻿using Assignment.Models;
+using Assignment.Models;
 using Assignment.Models.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -114,6 +114,7 @@ namespace Assignment.Controllers
         [HttpGet]
         public IActionResult Denied()
         {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
             return View();
         }
     }
