@@ -1746,4 +1746,9 @@
   <data name="Lỗi khi tải thông tin lớp học:" xml:space="preserve"><value>Error loading class information:</value></data>
   <data name="Học phí phải từ 0 đến 100.000.000 VNĐ" xml:space="preserve"><value>Tuition fee must be between 0 and 100,000,000 VND</value></data>
   <data name="Số tiền đã nộp phải từ 0 đến 100.000.000 VNĐ" xml:space="preserve"><value>Paid amount must be between 0 and 100,000,000 VND</value></data>
+  <data name="Truy cập bị từ chối" xml:space="preserve"><value>Access denied</value></data>
+  <data name="Bạn không có quyền truy cập vào trang này." xml:space="preserve"><value>You do not have permission to access this page.</value></data>
+  <data name="Vui lòng liên hệ quản trị viên nếu bạn cho rằng đây là nhầm lẫn." xml:space="preserve"><value>Please contact an administrator if you believe this is a mistake.</value></data>
+  <data name="Về trang chủ" xml:space="preserve"><value>Back to home</value></data>
+  <data name="Đổi tài khoản" xml:space="preserve"><value>Switch account</value></data>
 </root>
